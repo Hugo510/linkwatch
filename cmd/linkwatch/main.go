@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Hugo510/linkwatch/internal/checker"
+	"github.com/Hugo510/linkwatch/internal/crawler"
 )
 
 func main() {
@@ -21,6 +22,7 @@ func main() {
 	workers := flag.Int("workers", 4, "maximum number of concurrent requests")
 	inputPath := flag.String("input", "", "file with one URL per line")
 	format := flag.String("format", "text", "output format: text, json, or csv")
+	crawlURL := flag.String("crawl", "", "HTML page from which to discover same-host links")
 	flag.Parse()
 
 	urls, err := loadURLs(*inputPath, flag.Args())
@@ -28,7 +30,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if len(urls) == 0 {
+	if len(urls) == 0 && *crawlURL == "" {
 		fmt.Fprintln(os.Stderr, "usage: linkwatch [--input=urls.txt] URL [URL ...]")
 		os.Exit(2)
 	}
@@ -41,6 +43,14 @@ func main() {
 	urlChecker := checker.Checker{Client: client}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	if *crawlURL != "" {
+		discovered, discoverErr := (crawler.Crawler{Client: client}).Discover(ctx, *crawlURL)
+		if discoverErr != nil {
+			fmt.Fprintln(os.Stderr, discoverErr)
+			os.Exit(2)
+		}
+		urls = append(urls, discovered...)
+	}
 
 	results, err := urlChecker.CheckAll(ctx, urls, *workers)
 	if err != nil && ctx.Err() != context.Canceled {

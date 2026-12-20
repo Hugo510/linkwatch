@@ -21,6 +21,7 @@ Versión inicial funcional. Actualmente comprueba URLs HTTP/HTTPS de forma concu
 - Resultados impresos en el mismo orden de entrada.
 - URLs cargadas desde archivo, ignorando líneas vacías y comentarios `#`.
 - Salida en formatos `text`, `json` y `csv`.
+- Descubrimiento de enlaces HTML del mismo host con `--crawl`.
 - Tests con servidores HTTP locales, sin depender de Internet.
 - Código organizado en una CLI y un paquete reutilizable.
 
@@ -36,6 +37,7 @@ go run ./cmd/linkwatch --timeout=2s https://go.dev
 go run ./cmd/linkwatch --workers=8 https://go.dev https://example.com
 go run ./cmd/linkwatch --input=urls.txt --format=json > results.json
 go run ./cmd/linkwatch --input=urls.txt --format=csv > results.csv
+go run ./cmd/linkwatch --crawl=https://example.com --workers=8
 ```
 
 El archivo de entrada contiene una URL por línea. Las líneas vacías y las que empiezan con `#` se ignoran. Puedes combinar URLs posicionales con `--input`.
@@ -68,6 +70,7 @@ gofmt -d .
 ```text
 cmd/linkwatch/          Entrada CLI, flags y código de salida
 internal/checker/       Cliente HTTP, worker pool y resultados
+internal/crawler/       Descubrimiento de enlaces HTML del mismo host
 .github/workflows/      Verificaciones automáticas en cada push/PR
 ```
 
@@ -78,7 +81,7 @@ internal/checker/       Cliente HTTP, worker pool y resultados
 - [x] cancelar el rastreo con `context.Context`
 - [x] aceptar URLs desde un archivo
 - [x] exportar resultados a JSON y CSV
-- [ ] rastrear enlaces internos de una página HTML
+- [x] rastrear enlaces internos de una página HTML
 - [ ] agregar releases multiplataforma
 
 ## Contribuir
