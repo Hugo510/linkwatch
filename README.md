@@ -1,10 +1,26 @@
 # linkwatch
 
-CLI para comprobar URLs y detectar respuestas HTTP fallidas.
+[![CI](https://github.com/Hugo510/linkwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/Hugo510/linkwatch/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/Hugo510/linkwatch.svg)](https://pkg.go.dev/github.com/Hugo510/linkwatch)
+
+Una CLI pequeña para comprobar URLs en paralelo y detectar enlaces que fallan.
+
+## Por qué existe
+
+`linkwatch` es un proyecto de aprendizaje para practicar Go con un caso de uso realista: networking HTTP, concurrencia limitada, cancelación, tests y automatización en GitHub Actions.
 
 ## Estado
 
-Segunda iteración: comprobación concurrente con un worker pool configurable.
+Versión inicial funcional. Actualmente comprueba URLs HTTP/HTTPS de forma concurrente y devuelve un código de salida distinto de cero si encuentra un error.
+
+## Características
+
+- Worker pool configurable mediante `--workers`.
+- Timeout independiente por solicitud mediante `--timeout`.
+- Cancelación limpia con `Ctrl+C`.
+- Resultados impresos en el mismo orden de entrada.
+- Tests con servidores HTTP locales, sin depender de Internet.
+- Código organizado en una CLI y un paquete reutilizable.
 
 ## Requisitos
 
@@ -18,21 +34,51 @@ go run ./cmd/linkwatch --timeout=2s https://go.dev
 go run ./cmd/linkwatch --workers=8 https://go.dev https://example.com
 ```
 
-El proceso termina con código `1` si alguna URL no puede consultarse o devuelve `4xx/5xx`.
+También puedes compilar un binario:
+
+```powershell
+go build -o bin/linkwatch.exe ./cmd/linkwatch
+./bin/linkwatch.exe --workers=4 https://go.dev
+```
+
+El proceso termina con:
+
+- `0` si todas las URLs responden correctamente.
+- `1` si alguna URL no puede consultarse o devuelve `4xx/5xx`.
+- `2` si la configuración de la CLI es inválida.
+- `130` si la ejecución se cancela con `Ctrl+C`.
 
 ## Desarrollo
 
 ```powershell
 go test ./...
+go test -race ./...
 go vet ./...
-gofmt -w .
+gofmt -d .
 ```
 
-## Próximas iteraciones
+## Arquitectura
 
-- [ ] aceptar URLs desde un archivo
+```text
+cmd/linkwatch/          Entrada CLI, flags y código de salida
+internal/checker/       Cliente HTTP, worker pool y resultados
+.github/workflows/      Verificaciones automáticas en cada push/PR
+```
+
+## Roadmap
+
+- [x] comprobar URLs individuales
 - [x] añadir concurrencia limitada con worker pool
-- [x] cancelar el rastreo con `context.Context` al pulsar `Ctrl+C`
+- [x] cancelar el rastreo con `context.Context`
+- [ ] aceptar URLs desde un archivo
 - [ ] exportar resultados a JSON y CSV
 - [ ] rastrear enlaces internos de una página HTML
-- [ ] agregar GitHub Actions y releases multiplataforma
+- [ ] agregar releases multiplataforma
+
+## Contribuir
+
+Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para conocer el flujo de desarrollo.
+
+## Licencia
+
+Este proyecto está disponible bajo la [licencia MIT](LICENSE).
