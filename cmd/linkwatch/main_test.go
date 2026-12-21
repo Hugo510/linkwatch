@@ -1,7 +1,11 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -33,5 +37,38 @@ func TestValidFormat(t *testing.T) {
 	}
 	if validFormat("yaml") {
 		t.Error("validFormat(\"yaml\") = true, want false")
+	}
+}
+
+func TestCLIIntegrationCrawlsLocalPage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		_, _ = w.Write([]byte(`<a href="/health">health</a>`))
+	}))
+	defer server.Close()
+
+	command := exec.Command("go", "run", ".", "--crawl", server.URL, "--format=json", "--workers=2")
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("CLI error = %v\noutput:\n%s", err, output)
+	}
+
+	var results []struct {
+		URL string `json:"url"`
+		OK  bool   `json:"ok"`
+	}
+	if err := json.Unmarshal(output, &results); err != nil {
+		t.Fatalf("parse CLI JSON: %v\noutput:\n%s", err, output)
+	}
+	if len(results) != 2 {
+		t.Fatalf("CLI returned %d results, want 2", len(results))
+	}
+	for _, result := range results {
+		if !result.OK {
+			t.Errorf("CLI result for %s is not OK", result.URL)
+		}
 	}
 }

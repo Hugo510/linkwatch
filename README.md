@@ -42,6 +42,17 @@ go run ./cmd/linkwatch --crawl=https://example.com --workers=8
 
 El archivo de entrada contiene una URL por línea. Las líneas vacías y las que empiezan con `#` se ignoran. Puedes combinar URLs posicionales con `--input`.
 
+Ejemplo de salida:
+
+```text
+OK    200 https://example.com (142ms)
+FAIL  404 https://example.com/missing (89ms)
+```
+
+## Limitaciones conocidas
+
+`--crawl` descarga una sola página HTML y comprueba los enlaces del mismo host que encuentra en ella. No hace crawling recursivo, no ejecuta JavaScript y no descubre enlaces generados dinámicamente por el navegador.
+
 También puedes compilar un binario:
 
 ```powershell
