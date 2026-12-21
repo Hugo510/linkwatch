@@ -53,6 +53,17 @@ FAIL  404 https://example.com/missing (89ms)
 
 `--crawl` descarga una sola página HTML y comprueba los enlaces del mismo host que encuentra en ella. No hace crawling recursivo, no ejecuta JavaScript y no descubre enlaces generados dinámicamente por el navegador.
 
+## Releases
+
+Las releases se publican automáticamente cuando se sube un tag con formato `v*`:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Cada release incluye binarios para Linux amd64, Windows amd64, macOS amd64 y macOS arm64, además de `SHA256SUMS`.
+
 También puedes compilar un binario:
 
 ```powershell
@@ -93,7 +104,7 @@ internal/crawler/       Descubrimiento de enlaces HTML del mismo host
 - [x] aceptar URLs desde un archivo
 - [x] exportar resultados a JSON y CSV
 - [x] rastrear enlaces internos de una página HTML
-- [ ] agregar releases multiplataforma
+- [x] agregar releases multiplataforma
 
 ## Contribuir
 

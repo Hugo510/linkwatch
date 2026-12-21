@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build release archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+
+          build_archive() {
+            local goos="$1"
+            local goarch="$2"
+            local archive_format="$3"
+            local extension=""
+            local archive="linkwatch_${version}_${goos}_${goarch}"
+            local staging="dist/${archive}"
+
+            if [[ "$goos" == "windows" ]]; then
+              extension=".exe"
+            fi
+
+            mkdir -p "$staging"
+            GOOS="$goos" GOARCH="$goarch" go build \
+              -trimpath \
+              -ldflags="-s -w" \
+              -o "$staging/linkwatch${extension}" \
+              ./cmd/linkwatch
+
+            if [[ "$archive_format" == "zip" ]]; then
+              (cd "$staging" && zip -q "../${archive}.zip" "linkwatch${extension}")
+            else
+              tar -C "$staging" -czf "dist/${archive}.tar.gz" "linkwatch${extension}"
+            fi
+            rm -rf "$staging"
+          }
+
+          build_archive linux amd64 tar.gz
+          build_archive windows amd64 zip
+          build_archive darwin amd64 tar.gz
+          build_archive darwin arm64 tar.gz
+
+          sha256sum dist/* > dist/SHA256SUMS
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --verify-tag --generate-notes --title "${GITHUB_REF_NAME}"
